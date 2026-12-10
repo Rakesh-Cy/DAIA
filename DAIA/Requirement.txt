@@ -1,0 +1,34 @@
+# DAIA — Digital Asset Integrity Analyzer
+# Backend Requirements
+# Install with: pip install -r requirements.txt
+
+# Core web framework
+flask==3.0.3
+flask-cors==4.0.1
+werkzeug==3.0.3
+
+# Image analysis (ELA, pixel checks, metadata)
+Pillow==10.4.0
+numpy==1.26.4
+
+# PDF document analysis
+PyPDF2==3.0.1
+
+# OLE/legacy Office formats (.doc, .xls, .ppt) — macro detection
+olefile==0.46
+
+# Modern Office formats (.docx, .xlsx, .pptx) — built into Python zipfile
+# but enhanced with:
+python-docx==1.1.2
+openpyxl==3.1.5
+
+# URL domain age lookup (optional — comment out if not needed)
+python-whois==0.9.5
+
+# ML model loading (if you train and save a url_model.pkl)
+scikit-learn==1.5.1
+joblib==1.4.2
+xgboost==2.0.3
+
+# Utilities
+python-dateutil==2.9.0.post0

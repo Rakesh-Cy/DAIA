@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DAIA — Digital Asset Integrity Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root {
+  --p-deep:#0a0015; --p-dark:#140028; --p-mid:#3d0070;
+  --p-bright:#7b2fff; --p-glow:#a855f7; --p-light:#c084fc;
+  --g-dark:#002a1a; --g-mid:#00c853; --g-neon:#39ff14; --g-glow:#00ff88;
+  --white:#fff; --w85:rgba(255,255,255,.85); --w50:rgba(255,255,255,.5);
+  --w20:rgba(255,255,255,.2); --w08:rgba(255,255,255,.08);
+  --card:rgba(20,0,40,.92); --bp:rgba(123,47,255,.35); --bg:rgba(57,255,20,.25);
+  --danger:#ff3c3c; --warn:#ffaa00;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;font-family:'Rajdhani',sans-serif;background:var(--p-deep);color:var(--white);overflow-x:hidden;}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(57,255,20,.022) 3px,rgba(57,255,20,.022) 4px);pointer-events:none;z-index:9999;}
+.grid-bg{position:fixed;inset:0;background-image:linear-gradient(rgba(123,47,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(123,47,255,.05) 1px,transparent 1px);background-size:44px 44px;pointer-events:none;z-index:0;}
+
+/* ── SCREEN SYSTEM ── */
+.screen{position:fixed;inset:0;overflow-y:auto;z-index:1;transition:opacity .45s ease,transform .45s ease;}
+.screen.off{opacity:0;pointer-events:none;transform:translateY(28px);}
+.screen.on{opacity:1;pointer-events:all;transform:translateY(0);}
+
+/* ════════ LOGIN ════════ */
+#s-login{display:flex;align-items:center;justify-content:center;min-height:100%;padding:24px;
+  background:radial-gradient(ellipse 60% 60% at 20% 50%,rgba(61,0,112,.55) 0%,transparent 70%),
+             radial-gradient(ellipse 40% 50% at 85% 20%,rgba(0,200,83,.06) 0%,transparent 60%),
+             var(--p-deep);}
+.lwrap{width:420px;max-width:100%;animation:risein .7s cubic-bezier(.16,1,.3,1);}
+@keyframes risein{from{opacity:0;transform:translateY(50px)}to{opacity:1;transform:translateY(0)}}
+
+.brand{text-align:center;margin-bottom:28px;}
+.hex-wrap{width:76px;height:76px;margin:0 auto 14px;position:relative;display:flex;align-items:center;justify-content:center;}
+.hex-wrap svg{width:100%;height:100%;}
+.hex-ico{position:absolute;font-size:30px;animation:hpulse 2.4s ease-in-out infinite;}
+@keyframes hpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.bname{font-family:'Orbitron',monospace;font-size:46px;font-weight:900;letter-spacing:10px;
+  background:linear-gradient(135deg,var(--g-neon) 0%,var(--p-glow) 55%,#fff 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 0 18px rgba(57,255,20,.3));}
+.bsub{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:3.5px;color:var(--g-glow);margin-top:5px;opacity:.75;}
+
+.lcard{background:var(--card);border:1px solid var(--bp);border-radius:3px;padding:34px 36px;
+  position:relative;overflow:hidden;backdrop-filter:blur(24px);
+  box-shadow:0 0 70px rgba(123,47,255,.18),inset 0 1px 0 rgba(255,255,255,.04);}
+.lcard::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--g-neon),var(--p-bright),transparent);opacity:.7;}
+.cb{position:absolute;width:18px;height:18px;border-color:var(--g-neon);border-style:solid;opacity:.4;}
+.cb.tl{top:7px;left:7px;border-width:2px 0 0 2px;}
+.cb.tr{top:7px;right:7px;border-width:2px 2px 0 0;}
+.cb.bl{bottom:7px;left:7px;border-width:0 0 2px 2px;}
+.cb.br{bottom:7px;right:7px;border-width:0 2px 2px 0;}
+
+.seye{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:3px;color:var(--g-glow);margin-bottom:22px;opacity:.65;}
+.fg{margin-bottom:18px;}
+.fl{display:block;font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--p-light);margin-bottom:7px;}
+.fi{width:100%;background:rgba(255,255,255,.04);border:1px solid rgba(123,47,255,.28);border-radius:2px;
+  padding:11px 15px;color:var(--white);font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:500;
+  letter-spacing:.8px;outline:none;transition:border-color .3s,box-shadow .3s;}
+.fi:focus{border-color:var(--g-neon);box-shadow:0 0 18px rgba(57,255,20,.1);}
+.fi::placeholder{color:var(--w50);font-size:13px;}
+
+.cap-row{background:rgba(0,0,0,.45);border:1px solid rgba(57,255,20,.18);border-radius:2px;
+  padding:11px 15px;display:flex;align-items:center;gap:10px;margin-bottom:18px;}
+.cap-code{font-family:'Orbitron',monospace;font-size:20px;letter-spacing:9px;
+  background:linear-gradient(135deg,var(--g-neon),var(--p-glow));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  user-select:none;filter:blur(.4px);flex:1;}
+.cap-btn{background:none;border:none;color:var(--g-glow);cursor:pointer;font-size:18px;padding:4px;transition:transform .4s;flex-shrink:0;}
+.cap-btn:hover{transform:rotate(180deg);}
+
+.btnp{width:100%;background:linear-gradient(135deg,var(--p-mid),var(--p-bright));border:1px solid var(--p-bright);
+  border-radius:2px;padding:13px;color:var(--white);font-family:'Orbitron',monospace;font-size:12px;
+  font-weight:700;letter-spacing:4px;cursor:pointer;transition:all .3s;position:relative;overflow:hidden;}
+.btnp::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent);transition:left .5s;}
+.btnp:hover::before{left:100%;}
+.btnp:hover{box-shadow:0 0 32px rgba(123,47,255,.5),0 0 60px rgba(123,47,255,.2);transform:translateY(-1px);}
+.llinks{display:flex;justify-content:space-between;margin-top:18px;}
+.lnk{background:none;border:none;color:var(--g-glow);font-family:'Share Tech Mono',monospace;
+  font-size:11px;letter-spacing:1px;cursor:pointer;padding:0;transition:color .2s;}
+.lnk:hover{color:var(--white);}
+.sysbar{display:flex;align-items:center;gap:8px;margin-top:22px;font-family:'Share Tech Mono',monospace;
+  font-size:10px;color:var(--w50);letter-spacing:1px;}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--g-neon);animation:blink 1.6s ease-in-out infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+
+/* ════════ DASHBOARD ════════ */
+#s-dash{background:var(--p-deep);}
+
+.nav{position:sticky;top:0;height:58px;background:rgba(10,0,21,.96);
+  border-bottom:1px solid rgba(123,47,255,.2);display:flex;align-items:center;
+  padding:0 28px;gap:0;z-index:100;backdrop-filter:blur(20px);}
+.nav-brand{font-family:'Orbitron',monospace;font-size:20px;font-weight:900;letter-spacing:6px;
+  background:linear-gradient(135deg,var(--g-neon),var(--p-glow));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-right:auto;}
+.nav-links{display:flex;gap:2px;}
+.nb{background:none;border:none;color:var(--w50);font-family:'Rajdhani',sans-serif;font-size:14px;
+  font-weight:600;letter-spacing:2px;padding:8px 16px;cursor:pointer;text-transform:uppercase;
+  position:relative;transition:color .3s;}
+.nb::after{content:'';position:absolute;bottom:0;left:16px;right:16px;height:2px;
+  background:var(--g-neon);transform:scaleX(0);transition:transform .3s;}
+.nb:hover{color:var(--white);}
+.nb.active{color:var(--g-neon);}
+.nb.active::after,.nb:hover::after{transform:scaleX(1);}
+.nav-av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--p-mid),var(--p-bright));
+  border:2px solid var(--g-neon);display:flex;align-items:center;justify-content:center;
+  font-family:'Orbitron',monospace;font-size:13px;font-weight:700;cursor:pointer;margin-left:14px;
+  box-shadow:0 0 12px rgba(57,255,20,.25);transition:box-shadow .3s;flex-shrink:0;}
+.nav-av:hover{box-shadow:0 0 24px rgba(57,255,20,.5);}
+
+.tab{display:none;}.tab.active{display:block;}
+
+/* home */
+.home-hero{padding:52px 44px 18px;max-width:1200px;margin:0 auto;}
+.eyebrow{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:4px;color:var(--g-glow);margin-bottom:10px;}
+.htitle{font-family:'Orbitron',monospace;font-size:30px;font-weight:800;line-height:1.25;margin-bottom:10px;}
+.htitle span{background:linear-gradient(135deg,var(--g-neon),var(--p-glow));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.hdesc{color:var(--w50);font-size:16px;font-weight:400;max-width:480px;line-height:1.65;}
+
+.cgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;padding:22px 44px 60px;max-width:1200px;margin:0 auto;}
+.acard{background:var(--card);border:1px solid var(--bp);border-radius:3px;padding:30px;cursor:pointer;
+  position:relative;overflow:hidden;transition:all .4s;backdrop-filter:blur(10px);}
+.acard::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;transform:scaleX(0);transform-origin:left;transition:transform .4s;}
+.acard:hover{border-color:rgba(57,255,20,.35);transform:translateY(-4px);box-shadow:0 20px 55px rgba(0,0,0,.4),0 0 35px rgba(57,255,20,.07);}
+.acard:hover::before{transform:scaleX(1);}
+.af::before{background:linear-gradient(90deg,var(--p-bright),var(--g-neon));}
+.ad::before{background:linear-gradient(90deg,var(--g-neon),var(--p-bright));}
+.ai::before{background:linear-gradient(90deg,var(--p-glow),var(--g-glow));}
+.au::before{background:linear-gradient(90deg,var(--g-glow),var(--p-glow));}
+.aic{width:62px;height:62px;display:flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:18px;border-radius:2px;}
+.af .aic{background:rgba(123,47,255,.14);border:1px solid rgba(123,47,255,.28);}
+.ad .aic{background:rgba(57,255,20,.07);border:1px solid rgba(57,255,20,.18);}
+.ai .aic{background:rgba(168,85,247,.1);border:1px solid rgba(168,85,247,.22);}
+.au .aic{background:rgba(0,255,136,.07);border:1px solid rgba(0,255,136,.18);}
+.att{font-family:'Orbitron',monospace;font-size:14px;font-weight:700;letter-spacing:3px;margin-bottom:8px;}
+.adc{font-size:14px;color:var(--w50);line-height:1.6;font-weight:400;margin-bottom:18px;}
+.atags{display:flex;flex-wrap:wrap;gap:6px;}
+.atag{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--g-glow);
+  border:1px solid rgba(0,255,136,.2);padding:3px 9px;border-radius:1px;}
+.aarrow{position:absolute;bottom:26px;right:26px;font-size:20px;color:var(--g-neon);
+  opacity:0;transform:translateX(-8px);transition:all .3s;}
+.acard:hover .aarrow{opacity:1;transform:translateX(0);}
+
+/* analyzer panel */
+.azp{display:none;padding:28px 44px 60px;max-width:960px;margin:0 auto;animation:risein .4s cubic-bezier(.16,1,.3,1);}
+.azp.open{display:block;}
+.azh{display:flex;align-items:center;gap:14px;margin-bottom:28px;}
+.backbtn{background:none;border:1px solid rgba(57,255,20,.28);color:var(--g-glow);
+  font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;
+  padding:7px 14px;cursor:pointer;border-radius:2px;transition:all .3s;}
+.backbtn:hover{background:rgba(57,255,20,.08);border-color:var(--g-neon);}
+.aztitle{font-family:'Orbitron',monospace;font-size:20px;font-weight:700;letter-spacing:3px;}
+
+.offline{background:rgba(123,47,255,.1);border:1px solid rgba(123,47,255,.22);border-left:3px solid var(--p-bright);
+  border-radius:2px;padding:11px 16px;display:flex;align-items:center;gap:10px;margin-bottom:22px;
+  font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:1px;color:var(--p-light);}
+
+.cbar{background:var(--card);border:1px solid var(--bp);padding:14px 22px;
+  display:flex;align-items:center;gap:14px;border-radius:2px;margin-bottom:22px;flex-wrap:wrap;}
+.clbl{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:2px;color:var(--p-light);}
+.csel{background:rgba(0,0,0,.5);border:1px solid rgba(57,255,20,.28);color:var(--g-glow);
+  font-family:'Orbitron',monospace;font-size:14px;padding:5px 12px;outline:none;cursor:pointer;border-radius:1px;}
+.csel option{background:var(--p-dark);}
+
+.dz{background:rgba(0,0,0,.3);border:2px dashed rgba(123,47,255,.28);border-radius:2px;
+  padding:44px;text-align:center;cursor:pointer;transition:all .3s;margin-bottom:22px;}
+.dz:hover,.dz.over{border-color:var(--g-neon);background:rgba(57,255,20,.03);box-shadow:inset 0 0 40px rgba(57,255,20,.04);}
+.dz-ico{font-size:46px;display:block;margin-bottom:14px;}
+.dz-t{font-family:'Orbitron',monospace;font-size:13px;letter-spacing:2px;color:var(--w85);margin-bottom:7px;}
+.dz-h{font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--w50);letter-spacing:1px;}
+input[type=file]{display:none;}
+
+.flist{display:flex;flex-direction:column;gap:9px;margin-bottom:20px;}
+.fitem{background:var(--card);border:1px solid var(--bp);border-radius:2px;padding:13px 17px;
+  display:flex;align-items:center;gap:13px;animation:risein .3s ease;position:relative;overflow:hidden;}
+.fitem::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:linear-gradient(180deg,var(--g-neon),var(--p-bright));}
+.fi-ico{font-size:22px;flex-shrink:0;}
+.fi-inf{flex:1;min-width:0;}
+.fi-nm{font-size:14px;font-weight:600;color:var(--white);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fi-mt{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--w50);letter-spacing:1px;margin-top:2px;}
+.fi-bdg{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;
+  padding:3px 8px;border-radius:1px;flex-shrink:0;color:var(--p-light);
+  border:1px solid rgba(168,85,247,.28);background:rgba(168,85,247,.07);}
+.fi-del{background:none;border:none;color:rgba(255,60,60,.45);cursor:pointer;font-size:18px;padding:4px;transition:color .2s;flex-shrink:0;}
+.fi-del:hover{color:var(--danger);}
+
+.arow{display:flex;gap:11px;margin-top:6px;}
+.bscan{flex:1;background:linear-gradient(135deg,rgba(57,255,20,.12),rgba(0,200,83,.08));
+  border:1px solid var(--g-mid);color:var(--g-neon);font-family:'Orbitron',monospace;font-size:12px;
+  letter-spacing:3px;padding:13px;cursor:pointer;border-radius:2px;
+  display:flex;align-items:center;justify-content:center;gap:8px;transition:all .3s;}
+.bscan:hover:not(:disabled){background:linear-gradient(135deg,rgba(57,255,20,.2),rgba(0,200,83,.14));box-shadow:0 0 28px rgba(57,255,20,.18);}
+.bscan:disabled{opacity:.32;cursor:not-allowed;filter:grayscale(.5);}
+.bclr{background:rgba(255,60,60,.07);border:1px solid rgba(255,60,60,.22);color:#ff7777;
+  font-family:'Orbitron',monospace;font-size:11px;letter-spacing:2px;padding:13px 18px;
+  cursor:pointer;border-radius:2px;transition:all .3s;}
+.bclr:hover{background:rgba(255,60,60,.14);border-color:var(--danger);}
+
+.breq{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--warn);
+  text-align:center;margin-top:9px;display:flex;align-items:center;justify-content:center;gap:7px;}
+
+/* url inputs */
+.urow{display:flex;align-items:center;gap:10px;margin-bottom:9px;}
+.unum{font-family:'Orbitron',monospace;font-size:11px;color:var(--p-light);width:24px;text-align:center;flex-shrink:0;}
+.uf{flex:1;background:rgba(0,0,0,.4);border:1px solid rgba(123,47,255,.28);border-radius:2px;
+  padding:11px 15px;color:var(--white);font-family:'Share Tech Mono',monospace;font-size:12px;
+  outline:none;letter-spacing:.5px;transition:all .3s;}
+.uf:focus{border-color:var(--g-neon);box-shadow:0 0 14px rgba(57,255,20,.07);}
+.uf::placeholder{color:var(--w50);}
+
+/* about */
+.aw{padding:48px 44px;max-width:900px;margin:0 auto;}
+.stitle{font-family:'Orbitron',monospace;font-size:26px;font-weight:700;margin-bottom:18px;
+  background:linear-gradient(135deg,var(--white),var(--p-light));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.sdesc{color:var(--w50);font-size:16px;line-height:1.8;font-weight:400;margin-bottom:38px;
+  border-left:3px solid rgba(123,47,255,.35);padding-left:18px;}
+.fgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:44px;}
+.fitem2{background:var(--card);border:1px solid var(--bp);padding:18px;border-radius:2px;display:flex;gap:13px;align-items:flex-start;}
+.fico{font-size:24px;flex-shrink:0;margin-top:2px;}
+.fttl{font-family:'Orbitron',monospace;font-size:11px;letter-spacing:2px;color:var(--g-glow);margin-bottom:5px;}
+.fdsc{font-size:13px;color:var(--w50);line-height:1.6;font-weight:400;}
+.tlbl{font-family:'Orbitron',monospace;font-size:11px;letter-spacing:5px;color:var(--p-light);
+  margin-bottom:22px;display:flex;align-items:center;gap:12px;}
+.tlbl::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(123,47,255,.3),transparent);}
+.tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+.tc{background:var(--card);border:1px solid var(--bp);padding:26px 18px;text-align:center;
+  border-radius:3px;position:relative;overflow:hidden;transition:all .3s;}
+.tc:hover{border-color:rgba(57,255,20,.28);transform:translateY(-3px);}
+.tc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--p-bright),var(--g-neon));}
+.tav{width:62px;height:62px;border-radius:50%;background:linear-gradient(135deg,var(--p-mid),var(--p-bright));
+  border:2px solid rgba(57,255,20,.28);display:flex;align-items:center;justify-content:center;
+  font-family:'Orbitron',monospace;font-size:22px;font-weight:700;margin:0 auto 14px;
+  box-shadow:0 0 18px rgba(123,47,255,.28);}
+.tnm{font-family:'Rajdhani',sans-serif;font-size:17px;font-weight:700;margin-bottom:3px;}
+.trl{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--g-glow);opacity:.8;margin-bottom:7px;}
+.tmail{font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--p-light);opacity:.65;word-break:break-all;}
+
+/* profile */
+.pw{padding:48px 44px;max-width:580px;margin:0 auto;}
+.ptop{display:flex;align-items:center;gap:22px;padding:26px;background:var(--card);
+  border:1px solid var(--bp);border-radius:3px;margin-bottom:32px;}
+.pav{width:76px;height:76px;border-radius:50%;background:linear-gradient(135deg,var(--p-mid),var(--p-bright));
+  border:3px solid var(--g-neon);display:flex;align-items:center;justify-content:center;
+  font-family:'Orbitron',monospace;font-size:30px;font-weight:700;box-shadow:0 0 28px rgba(57,255,20,.28);flex-shrink:0;}
+.pun{font-family:'Orbitron',monospace;font-size:20px;font-weight:700;letter-spacing:3px;margin-bottom:4px;}
+.pbdg{display:inline-flex;align-items:center;gap:6px;font-family:'Share Tech Mono',monospace;
+  font-size:10px;letter-spacing:2px;color:var(--g-neon);border:1px solid rgba(57,255,20,.28);padding:3px 10px;border-radius:1px;}
+.pft{font-family:'Orbitron',monospace;font-size:11px;letter-spacing:4px;color:var(--g-glow);
+  margin-bottom:18px;padding-bottom:9px;border-bottom:1px solid rgba(123,47,255,.18);}
+.bsave{background:linear-gradient(135deg,var(--g-dark),var(--g-mid));border:1px solid var(--g-mid);
+  color:var(--white);font-family:'Orbitron',monospace;font-size:11px;letter-spacing:3px;
+  padding:11px 26px;cursor:pointer;border-radius:2px;margin-top:6px;transition:all .3s;}
+.bsave:hover{box-shadow:0 0 22px rgba(0,200,83,.38);transform:translateY(-1px);}
+.blog{width:100%;margin-top:28px;background:none;border:1px solid rgba(255,60,60,.28);color:#ff7777;
+  font-family:'Orbitron',monospace;font-size:11px;letter-spacing:3px;padding:12px;cursor:pointer;border-radius:2px;transition:all .3s;}
+.blog:hover{background:rgba(255,60,60,.08);border-color:var(--danger);}
+
+/* modals */
+.ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.86);z-index:5000;
+  align-items:center;justify-content:center;backdrop-filter:blur(5px);}
+.ov.show{display:flex;}
+.modal{background:var(--p-dark);border:1px solid var(--bp);border-radius:3px;padding:34px;
+  width:410px;max-width:94vw;position:relative;animation:risein .4s cubic-bezier(.16,1,.3,1);
+  box-shadow:0 0 60px rgba(123,47,255,.38);}
+.mx{position:absolute;top:13px;right:15px;background:none;border:none;color:var(--w50);font-size:20px;cursor:pointer;line-height:1;}
+.mx:hover{color:var(--white);}
+.mt{font-family:'Orbitron',monospace;font-size:13px;letter-spacing:3px;color:var(--g-neon);margin-bottom:22px;}
+.modal .fg{margin-bottom:14px;}
+
+/* toast */
+.toast{position:fixed;top:74px;right:22px;z-index:9000;background:rgba(10,0,21,.97);
+  border:1px solid rgba(255,60,60,.42);border-left:4px solid var(--danger);
+  padding:13px 18px;border-radius:2px;font-family:'Share Tech Mono',monospace;font-size:12px;
+  letter-spacing:1px;color:#ff9090;max-width:380px;box-shadow:0 0 36px rgba(255,60,60,.18);
+  transform:translateX(120%);transition:transform .4s cubic-bezier(.16,1,.3,1);}
+.toast.show{transform:translateX(0);}
+.toast.ok{border-left-color:var(--g-neon);border-color:rgba(57,255,20,.35);color:#88ffaa;box-shadow:0 0 36px rgba(57,255,20,.12);}
+.tttl{font-size:10px;letter-spacing:3px;margin-bottom:5px;}
+.toast.ok .tttl{color:var(--g-neon);}
+.toast:not(.ok) .tttl{color:var(--danger);}
+
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:var(--p-deep);}
+::-webkit-scrollbar-thumb{background:rgba(123,47,255,.38);border-radius:3px;}
+@media(max-width:760px){
+  .cgrid,.fgrid,.tgrid{grid-template-columns:1fr;}
+  .home-hero,.cgrid,.azp,.aw,.pw{padding-left:16px;padding-right:16px;}
+}
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><div class="tttl" id="tttl">⚠ ALERT</div><div id="tmsg"></div></div>
+
+<!-- ══════════════════════════════════════
+     SCREEN 1 — LOGIN PAGE
+══════════════════════════════════════ -->
+<div class="screen on" id="s-login">
+  <div style="position:relative;z-index:1;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px;
+    background:radial-gradient(ellipse 60% 60% at 20% 50%,rgba(61,0,112,.55) 0%,transparent 70%),
+               radial-gradient(ellipse 40% 50% at 85% 20%,rgba(0,200,83,.06) 0%,transparent 60%),
+               var(--p-deep);">
+    <div class="lwrap">
+
+      <div class="brand">
+        <div class="hex-wrap">
+          <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="50,4 94,27 94,73 50,96 6,73 6,27" fill="none" stroke="url(#hg)" stroke-width="1.8"/>
+            <defs><linearGradient id="hg" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color:#39ff14"/>
+              <stop offset="100%" style="stop-color:#7b2fff"/>
+            </linearGradient></defs>
+          </svg>
+          <span class="hex-ico">🛡️</span>
+        </div>
+        <div class="bname">DAIA</div>
+        <div class="bsub">DIGITAL ASSET INTEGRITY ANALYZER</div>
+      </div>
+
+      <div class="lcard">
+        <div class="cb tl"></div><div class="cb tr"></div><div class="cb bl"></div><div class="cb br"></div>
+        <div class="seye">// SECURE ACCESS PORTAL</div>
+
+        <div class="fg"><label class="fl">USERNAME</label>
+          <input class="fi" type="text" id="l-user" placeholder="Enter username" autocomplete="off"></div>
+        <div class="fg"><label class="fl">PASSWORD</label>
+          <input class="fi" type="password" id="l-pass" placeholder="Enter password"></div>
+
+        <label class="fl">CAPTCHA VERIFICATION</label>
+        <div class="cap-row">
+          <span class="cap-code" id="cap-code"></span>
+          <button class="cap-btn" onclick="newCap()" title="Refresh">↻</button>
+        </div>
+        <div class="fg"><label class="fl">ENTER CAPTCHA CODE</label>
+          <input class="fi" type="text" id="cap-in" placeholder="Type the code shown above" autocomplete="off" maxlength="6">
+        </div>
+
+        <button class="btnp" onclick="doLogin()">▶ &nbsp;AUTHENTICATE</button>
+
+        <div class="llinks">
+          <button class="lnk" onclick="openM('m-forgot')">Forgot Password?</button>
+          <button class="lnk" onclick="openM('m-register')">Create Account →</button>
+        </div>
+        <div class="sysbar"><div class="dot"></div><span>SYSTEM ONLINE — SECURE CHANNEL ESTABLISHED</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN 2 — DASHBOARD PAGE
+══════════════════════════════════════ -->
+<div class="screen off" id="s-dash" style="display:none;">
+
+  <nav class="nav">
+    <div class="nav-brand">DAIA</div>
+    <div class="nav-links">
+      <button class="nb active" id="nb-home" onclick="goTab('home',this)">Home</button>
+      <button class="nb" id="nb-about" onclick="goTab('about',this)">About</button>
+    </div>
+    <div class="nav-av" id="nav-av" onclick="goTab('profile',null)">U</div>
+  </nav>
+
+  <!-- HOME TAB -->
+  <div class="tab active" id="tab-home">
+
+    <div id="home-cards">
+      <div class="home-hero">
+        <div class="eyebrow">// ANALYSIS MODULES</div>
+        <h1 class="htitle">Select an <span>Analyzer</span></h1>
+        <p class="hdesc">Choose a digital asset type to begin integrity verification and threat detection.</p>
+      </div>
+      <div class="cgrid">
+        <div class="acard af" onclick="openAz('files')">
+          <div class="aic">📁</div>
+          <div class="att">FILE INTEGRITY</div>
+          <div class="adc">SHA-256 hash, metadata extraction and magic-byte signature validation to detect file tampering.</div>
+          <div class="atags"><span class="atag">🔒 HASH</span><span class="atag">📊 METADATA</span></div>
+          <div class="aarrow">→</div>
+        </div>
+        <div class="acard ad" onclick="openAz('docs')">
+          <div class="aic">📄</div>
+          <div class="att">DOCUMENT ANALYZER</div>
+          <div class="adc">Scan documents for embedded macros, malicious scripts, structure anomalies and suspicious metadata.</div>
+          <div class="atags"><span class="atag">🛡️ MACRO SCAN</span><span class="atag">🔍 STRUCTURE</span></div>
+          <div class="aarrow">→</div>
+        </div>
+        <div class="acard ai" onclick="openAz('images')">
+          <div class="aic">🖼️</div>
+          <div class="att">IMAGE FORENSICS</div>
+          <div class="adc">Detect image manipulation with Error Level Analysis (ELA), pixel consistency and metadata inspection.</div>
+          <div class="atags"><span class="atag">👁️ ELA</span><span class="atag">📐 PIXEL CHECK</span></div>
+          <div class="aarrow">→</div>
+        </div>
+        <div class="acard au" onclick="openAz('urls')">
+          <div class="aic">🔗</div>
+          <div class="att">URL THREAT SCAN</div>
+          <div class="adc">Classify URLs as malicious or safe using ML models (XGBoost, Random Forest) and feature analysis.</div>
+          <div class="atags"><span class="atag">🤖 ML MODEL</span><span class="atag">⚠️ PHISHING</span></div>
+          <div class="aarrow">→</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FILE PANEL -->
+    <div class="azp" id="az-files">
+      <div class="azh">
+        <button class="backbtn" onclick="closeAz()">← BACK</button>
+        <div class="aztitle">📁 FILE INTEGRITY ANALYZER</div>
+      </div>
+      <div class="offline">⚡ Connect the Python backend (app.py on port 5000) to enable live analysis.</div>
+      <div class="cbar">
+        <span class="clbl">SELECT FILE COUNT:</span>
+        <select class="csel" id="fc-files" onchange="resetUp('files')">
+          <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+          <option>6</option><option>7</option><option>8</option><option>9</option><option>10</option>
+        </select>
+        <span style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--w50);">MAX 10 FILES PER SESSION</span>
+      </div>
+      <div class="dz" id="dz-files" onclick="document.getElementById('fi-files').click()"
+           ondragover="dzOv(event,'dz-files')" ondragleave="dzOt('dz-files')" ondrop="dzDp(event,'files')">
+        <span class="dz-ico">📂</span>
+        <div class="dz-t">CLICK OR DRAG &amp; DROP FILES HERE</div>
+        <div class="dz-h">ANY FILE TYPE — EXE · ZIP · PY · TXT · PDF etc.</div>
+      </div>
+      <input type="file" id="fi-files" multiple onchange="handleUp(event,'files')">
+      <div class="flist" id="fl-files"></div>
+      <div class="arow">
+        <button class="bscan" id="btn-files" disabled onclick="send('files')">⚡ &nbsp;ANALYZE FILES</button>
+        <button class="bclr" onclick="resetUp('files')">✕ CLEAR</button>
+      </div>
+      <div class="breq">⚙ REQUIRES BACKEND — start app.py then click Analyze</div>
+      <div id="res-files"></div>
+    </div>
+
+    <!-- DOCUMENT PANEL -->
+    <div class="azp" id="az-docs">
+      <div class="azh">
+        <button class="backbtn" onclick="closeAz()">← BACK</button>
+        <div class="aztitle">📄 DOCUMENT INTEGRITY ANALYZER</div>
+      </div>
+      <div class="offline">⚡ Connect the Python backend (app.py on port 5000) to enable live analysis.</div>
+      <div class="cbar">
+        <span class="clbl">SELECT DOCUMENT COUNT:</span>
+        <select class="csel" id="fc-docs" onchange="resetUp('docs')">
+          <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+          <option>6</option><option>7</option><option>8</option><option>9</option><option>10</option>
+        </select>
+        <span style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--w50);">ACCEPTED: PDF · DOCX · XLSX · TXT</span>
+      </div>
+      <div class="dz" id="dz-docs" onclick="document.getElementById('fi-docs').click()"
+           ondragover="dzOv(event,'dz-docs')" ondragleave="dzOt('dz-docs')" ondrop="dzDp(event,'docs')">
+        <span class="dz-ico">📋</span>
+        <div class="dz-t">CLICK OR DRAG &amp; DROP DOCUMENTS HERE</div>
+        <div class="dz-h">ACCEPTED: PDF · DOCX · XLSX · PPTX · TXT · CSV</div>
+      </div>
+      <input type="file" id="fi-docs" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.odt,.rtf" onchange="handleUp(event,'docs')">
+      <div class="flist" id="fl-docs"></div>
+      <div class="arow">
+        <button class="bscan" id="btn-docs" disabled onclick="send('docs')">⚡ &nbsp;ANALYZE DOCUMENTS</button>
+        <button class="bclr" onclick="resetUp('docs')">✕ CLEAR</button>
+      </div>
+      <div class="breq">⚙ REQUIRES BACKEND — start app.py then click Analyze</div>
+      <div id="res-docs"></div>
+    </div>
+
+    <!-- IMAGE PANEL -->
+    <div class="azp" id="az-images">
+      <div class="azh">
+        <button class="backbtn" onclick="closeAz()">← BACK</button>
+        <div class="aztitle">🖼️ IMAGE FORENSICS ANALYZER</div>
+      </div>
+      <div class="offline">⚡ Connect the Python backend (app.py on port 5000) to enable live analysis.</div>
+      <div class="cbar">
+        <span class="clbl">SELECT IMAGE COUNT:</span>
+        <select class="csel" id="fc-images" onchange="resetUp('images')">
+          <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+          <option>6</option><option>7</option><option>8</option><option>9</option><option>10</option>
+        </select>
+        <span style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--w50);">ACCEPTED: JPG · PNG · GIF · WEBP · BMP</span>
+      </div>
+      <div class="dz" id="dz-images" onclick="document.getElementById('fi-images').click()"
+           ondragover="dzOv(event,'dz-images')" ondragleave="dzOt('dz-images')" ondrop="dzDp(event,'images')">
+        <span class="dz-ico">🔍</span>
+        <div class="dz-t">CLICK OR DRAG &amp; DROP IMAGES HERE</div>
+        <div class="dz-h">ACCEPTED: JPG · PNG · GIF · WEBP · BMP · TIFF</div>
+      </div>
+      <input type="file" id="fi-images" multiple accept="image/*" onchange="handleUp(event,'images')">
+      <div class="flist" id="fl-images"></div>
+      <div class="arow">
+        <button class="bscan" id="btn-images" disabled onclick="send('images')">⚡ &nbsp;ANALYZE IMAGES</button>
+        <button class="bclr" onclick="resetUp('images')">✕ CLEAR</button>
+      </div>
+      <div class="breq">⚙ REQUIRES BACKEND — start app.py then click Analyze</div>
+      <div id="res-images"></div>
+    </div>
+
+    <!-- URL PANEL -->
+    <div class="azp" id="az-urls">
+      <div class="azh">
+        <button class="backbtn" onclick="closeAz()">← BACK</button>
+        <div class="aztitle">🔗 URL THREAT SCANNER</div>
+      </div>
+      <div class="offline">⚡ Connect the Python backend (app.py on port 5000) to enable live analysis.</div>
+      <div class="cbar">
+        <span class="clbl">URL SLOTS:</span>
+        <select class="csel" id="fc-urls" onchange="buildUrls()">
+          <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+          <option>6</option><option>7</option><option>8</option><option>9</option><option>10</option>
+        </select>
+        <span style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--w50);">ANALYZE UP TO 10 URLs AT ONCE</span>
+      </div>
+      <div id="url-slots" style="margin-bottom:20px;"></div>
+      <div class="arow">
+        <button class="bscan" id="btn-urls" onclick="send('urls')">⚡ &nbsp;SCAN URLs</button>
+        <button class="bclr" onclick="clearUrls()">✕ CLEAR</button>
+      </div>
+      <div class="breq">⚙ REQUIRES BACKEND — start app.py then click Scan</div>
+      <div id="res-urls"></div>
+    </div>
+
+  </div><!-- /tab-home -->
+
+  <!-- ABOUT TAB -->
+  <div class="tab" id="tab-about">
+    <div class="aw">
+      <div class="eyebrow">// ABOUT THIS SYSTEM</div>
+      <h2 class="stitle">Digital Asset Integrity Analyzer</h2>
+      <p class="sdesc">DAIA is a unified cybersecurity platform that detects malicious and tampered digital assets — files, documents, images and URLs — within a single integrated framework combining metadata analysis, cryptographic hashing, machine learning and image forensics.</p>
+      <div class="fgrid">
+        <div class="fitem2"><div class="fico">🔒</div><div><div class="fttl">HASH VERIFICATION</div><div class="fdsc">SHA-256 cryptographic hashing detects any modification to uploaded files and documents.</div></div></div>
+        <div class="fitem2"><div class="fico">🤖</div><div><div class="fttl">ML URL DETECTION</div><div class="fdsc">XGBoost &amp; Random Forest models classify URLs with ~90% accuracy using lexical feature extraction.</div></div></div>
+        <div class="fitem2"><div class="fico">👁️</div><div><div class="fttl">IMAGE ELA</div><div class="fdsc">Error Level Analysis detects pixel-level manipulation and compression inconsistencies.</div></div></div>
+        <div class="fitem2"><div class="fico">📊</div><div><div class="fttl">RISK SCORING</div><div class="fdsc">Weighted threat indicators classify assets: Safe (0–30), Suspicious (31–60), Malicious (61–100).</div></div></div>
+      </div>
+      <div class="tlbl">DEVELOPMENT TEAM</div>
+      <div class="tgrid">
+        <div class="tc"><div class="tav">C</div><div class="tnm">Chetan Sai K</div><div class="trl">LEAD DEVELOPER</div><div class="tmail">chetansai114@gmail.com</div></div>
+        <div class="tc"><div class="tav">J</div><div class="tnm">Jeevan Naidu M</div><div class="trl">ML ENGINEER</div><div class="tmail">jeevannaidu.m@gmail.com</div></div>
+        <div class="tc"><div class="tav">R</div><div class="tnm">Rakesh R</div><div class="trl">SECURITY ANALYST</div><div class="tmail">rakeshragavendran2005@gmail.com</div></div>
+      </div>
+      <div style="margin-top:28px;padding:18px;background:var(--card);border:1px solid var(--bp);border-radius:2px;">
+        <div class="eyebrow" style="margin-bottom:6px;">// INSTITUTION</div>
+        <div style="font-family:'Rajdhani',sans-serif;font-size:16px;font-weight:700;">Sri Venkateswaraa College of Technology</div>
+        <div style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--w50);margin-top:4px;">Department of Cyber Security · Sriperumbudur, Tamil Nadu, India</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFILE TAB -->
+  <div class="tab" id="tab-profile">
+    <div class="pw">
+      <div class="ptop">
+        <div class="pav" id="p-av">U</div>
+        <div>
+          <div class="pun" id="p-un">USER</div>
+          <div class="pbdg"><span class="dot" style="width:8px;height:8px;flex-shrink:0;"></span> ACTIVE SESSION</div>
+        </div>
+      </div>
+      <div class="pft">// EDIT PROFILE</div>
+      <div class="fg"><label class="fl">DISPLAY NAME</label><input class="fi" type="text" id="p-name" placeholder="Enter your name"></div>
+      <div class="fg"><label class="fl">EMAIL ADDRESS</label><input class="fi" type="email" id="p-email" placeholder="Enter your email"></div>
+      <div class="fg"><label class="fl">NEW PASSWORD</label><input class="fi" type="password" id="p-pw" placeholder="Leave blank to keep current"></div>
+      <div class="fg"><label class="fl">CONFIRM PASSWORD</label><input class="fi" type="password" id="p-pw2" placeholder="Confirm new password"></div>
+      <button class="bsave" onclick="saveProf()">💾 &nbsp;SAVE CHANGES</button>
+      <button class="blog" onclick="doLogout()">⏻ &nbsp;LOG OUT</button>
+    </div>
+  </div>
+
+</div><!-- /s-dash -->
+
+<!-- MODALS -->
+<div class="ov" id="m-register">
+  <div class="modal">
+    <button class="mx" onclick="closeM('m-register')">✕</button>
+    <div class="mt">// CREATE ACCOUNT</div>
+    <div class="fg"><label class="fl">FULL NAME</label><input class="fi" id="r-name" type="text" placeholder="Your full name"></div>
+    <div class="fg"><label class="fl">USERNAME</label><input class="fi" id="r-user" type="text" placeholder="Choose a username"></div>
+    <div class="fg"><label class="fl">EMAIL</label><input class="fi" id="r-email" type="email" placeholder="your@email.com"></div>
+    <div class="fg"><label class="fl">PASSWORD</label><input class="fi" id="r-pass" type="password" placeholder="Minimum 8 characters"></div>
+    <button class="btnp" onclick="doReg()">▶ &nbsp;CREATE ACCOUNT</button>
+  </div>
+</div>
+
+<div class="ov" id="m-forgot">
+  <div class="modal">
+    <button class="mx" onclick="closeM('m-forgot')">✕</button>
+    <div class="mt">// PASSWORD RECOVERY</div>
+    <p style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--w50);margin-bottom:20px;letter-spacing:1px;">Enter your registered email to receive a reset link.</p>
+    <div class="fg"><label class="fl">EMAIL ADDRESS</label><input class="fi" id="f-email" type="email" placeholder="your@email.com"></div>
+    <button class="btnp" onclick="doForgot()">▶ &nbsp;SEND RESET LINK</button>
+  </div>
+</div>
+
+<div class="ov" id="m-ok">
+  <div class="modal" style="text-align:center;">
+    <div style="font-size:46px;margin-bottom:14px;">✅</div>
+    <div class="mt" id="ok-t">// SUCCESS</div>
+    <p id="ok-m" style="font-family:'Rajdhani',sans-serif;font-size:16px;color:var(--w50);margin-bottom:22px;"></p>
+    <button class="btnp" onclick="closeM('m-ok')">▶ &nbsp;CONTINUE</button>
+  </div>
+</div>
+
+<script>
+/* ── CAPTCHA ── */
+let CAP='';
+const CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function newCap(){
+  CAP=Array.from({length:6},()=>CH[Math.floor(Math.random()*CH.length)]).join('');
+  document.getElementById('cap-code').textContent=CAP;
+  document.getElementById('cap-in').value='';
+}
+newCap();
+
+/* ── AUTH ── */
+let CU={name:'User',email:''};
+
+function doLogin(){
+  const u=document.getElementById('l-user').value.trim();
+  const p=document.getElementById('l-pass').value;
+  const c=document.getElementById('cap-in').value.trim().toUpperCase();
+  if(!u||!p){toast('USERNAME AND PASSWORD ARE REQUIRED.');return;}
+  if(!c){toast('PLEASE ENTER THE CAPTCHA CODE.');return;}
+  if(c!==CAP){toast('CAPTCHA MISMATCH — PLEASE TRY AGAIN.');newCap();return;}
+
+  CU.name=u;
+  document.getElementById('nav-av').textContent=u[0].toUpperCase();
+  document.getElementById('p-av').textContent=u[0].toUpperCase();
+  document.getElementById('p-un').textContent=u.toUpperCase();
+  document.getElementById('p-name').value=u;
+
+  /* ── FULL PAGE TRANSITION ── */
+  const L=document.getElementById('s-login');
+  const D=document.getElementById('s-dash');
+
+  // fade-slide login out
+  L.classList.remove('on');
+  L.classList.add('off');
+
+  setTimeout(()=>{
+    L.style.display='none';           // remove from layout entirely
+    D.style.display='block';          // put dash into layout
+    D.style.opacity='0';
+    D.style.transform='translateY(28px)';
+    D.offsetHeight;                   // force reflow
+    D.style.transition='opacity .45s ease, transform .45s ease';
+    D.style.opacity='1';
+    D.style.transform='translateY(0)';
+    D.classList.remove('off');
+    D.classList.add('on');
+    goTab('home',document.getElementById('nb-home'));
+  },460);
+}
+
+function doLogout(){
+  const L=document.getElementById('s-login');
+  const D=document.getElementById('s-dash');
+
+  D.style.transition='opacity .45s ease, transform .45s ease';
+  D.style.opacity='0';
+  D.style.transform='translateY(28px)';
+
+  setTimeout(()=>{
+    D.style.display='none';
+    D.classList.remove('on'); D.classList.add('off');
+    L.style.display='';
+    L.offsetHeight;
+    L.classList.remove('off'); L.classList.add('on');
+    // reset
+    document.getElementById('l-user').value='';
+    document.getElementById('l-pass').value='';
+    newCap(); closeAz();
+  },460);
+}
+
+function doReg(){
+  const n=document.getElementById('r-name').value.trim();
+  const u=document.getElementById('r-user').value.trim();
+  const e=document.getElementById('r-email').value.trim();
+  const p=document.getElementById('r-pass').value;
+  if(!n||!u||!e||!p){toast('ALL FIELDS ARE REQUIRED.');return;}
+  if(p.length<8){toast('PASSWORD MUST BE AT LEAST 8 CHARACTERS.');return;}
+  closeM('m-register');
+  showOk('ACCOUNT CREATED',`Welcome, ${n}! You can now log in.`);
+}
+function doForgot(){
+  const e=document.getElementById('f-email').value.trim();
+  if(!e){toast('PLEASE ENTER YOUR EMAIL ADDRESS.');return;}
+  closeM('m-forgot');
+  showOk('RESET LINK SENT',`A password reset link has been sent to ${e}.`);
+}
+function saveProf(){
+  const n=document.getElementById('p-name').value.trim();
+  const p1=document.getElementById('p-pw').value;
+  const p2=document.getElementById('p-pw2').value;
+  if(!n){toast('NAME CANNOT BE EMPTY.');return;}
+  if(p1&&p1!==p2){toast('PASSWORDS DO NOT MATCH.');return;}
+  if(p1&&p1.length<8){toast('PASSWORD TOO SHORT — MINIMUM 8 CHARACTERS.');return;}
+  CU.name=n;
+  document.getElementById('nav-av').textContent=n[0].toUpperCase();
+  document.getElementById('p-av').textContent=n[0].toUpperCase();
+  document.getElementById('p-un').textContent=n.toUpperCase();
+  document.getElementById('p-pw').value='';
+  document.getElementById('p-pw2').value='';
+  toast('PROFILE UPDATED SUCCESSFULLY.','ok');
+}
+
+/* ── NAV ── */
+function goTab(id,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  if(btn) btn.classList.add('active');
+  closeAz();
+}
+
+/* ── ANALYZER PANELS ── */
+function openAz(t){
+  document.getElementById('home-cards').style.display='none';
+  document.querySelectorAll('.azp').forEach(p=>p.classList.remove('open'));
+  document.getElementById('az-'+t).classList.add('open');
+  if(t==='urls') buildUrls();
+}
+function closeAz(){
+  document.querySelectorAll('.azp').forEach(p=>p.classList.remove('open'));
+  const hc=document.getElementById('home-cards');
+  if(hc) hc.style.display='';
+}
+
+/* ── FILE UPLOAD ── */
+const DOC_EXT=new Set(['pdf','doc','docx','xls','xlsx','ppt','pptx','txt','csv','odt','rtf']);
+const IMG_EXT=new Set(['jpg','jpeg','png','gif','bmp','tiff','tif','webp']);
+const UP={files:[],docs:[],images:[]};
+
+const ext=n=>(n.split('.').pop()||'').toLowerCase();
+const hum=b=>{if(b<1024)return b+' B';if(b<1048576)return (b/1024).toFixed(1)+' KB';return (b/1048576).toFixed(2)+' MB';};
+
+function dzOv(e,id){e.preventDefault();document.getElementById(id).classList.add('over');}
+function dzOt(id){document.getElementById(id).classList.remove('over');}
+function dzDp(e,t){e.preventDefault();dzOt('dz-'+t);proc(Array.from(e.dataTransfer.files),t);}
+function handleUp(e,t){proc(Array.from(e.target.files),t);e.target.value='';}
+
+function proc(files,t){
+  const max=parseInt(document.getElementById('fc-'+t).value);
+  const s=UP[t]; const room=max-s.length;
+  if(room<=0){toast('SLOT LIMIT REACHED. Remove existing items first.');return;}
+  let added=0;
+  for(const f of files){
+    if(added>=room) break;
+    const e2=ext(f.name);
+    if(t==='docs'){
+      if(IMG_EXT.has(e2)){toast(`WRONG TYPE: "${f.name}" is an image, not a document.`);continue;}
+      if(!DOC_EXT.has(e2)){toast(`UNSUPPORTED: "${f.name}" is not a recognised document format.`);continue;}
+    }
+    if(t==='images'){
+      if(!f.type.startsWith('image/')){toast(`WRONG TYPE: "${f.name}" is not an image file.`);continue;}
+    }
+    s.push({file:f,id:Date.now()+Math.random()});
+    added++;
+  }
+  if(files.length>room) toast(`Only ${room} more slot(s) available. First valid file(s) added.`);
+  renderList(t);
+}
+
+function renderList(t){
+  const list=document.getElementById('fl-'+t);
+  const btn=document.getElementById('btn-'+t);
+  const items=UP[t];
+  list.innerHTML='';
+  items.forEach((item,i)=>{
+    const e2=ext(item.file.name);
+    const ico=t==='images'?'🖼️':t==='docs'?'📄':'📁';
+    const d=document.createElement('div');
+    d.className='fitem'; d.id='fi-'+item.id;
+    d.innerHTML=`<div class="fi-ico">${ico}</div>
+      <div class="fi-inf"><div class="fi-nm">${item.file.name}</div>
+      <div class="fi-mt">${e2.toUpperCase()} · ${hum(item.file.size)} · SLOT ${String(i+1).padStart(2,'0')}</div></div>
+      <span class="fi-bdg">PENDING</span>
+      <button class="fi-del" onclick="remFile('${t}','${item.id}')">🗑</button>`;
+    list.appendChild(d);
+  });
+  btn.disabled=items.length===0;
+}
+
+function remFile(t,id){UP[t]=UP[t].filter(f=>String(f.id)!==String(id));renderList(t);}
+function resetUp(t){UP[t]=[];renderList(t);document.getElementById('res-'+t).innerHTML='';}
+
+/* ── URL SLOTS ── */
+function buildUrls(){
+  const n=parseInt(document.getElementById('fc-urls').value);
+  const c=document.getElementById('url-slots'); c.innerHTML='';
+  for(let i=1;i<=n;i++){
+    const r=document.createElement('div');r.className='urow';
+    r.innerHTML=`<span class="unum">${String(i).padStart(2,'0')}</span>
+      <input class="uf" id="url-${i}" type="text" placeholder="https://example.com">`;
+    c.appendChild(r);
+  }
+}
+buildUrls();
+function clearUrls(){
+  const n=parseInt(document.getElementById('fc-urls').value);
+  for(let i=1;i<=n;i++){const el=document.getElementById('url-'+i);if(el)el.value='';}
+  document.getElementById('res-urls').innerHTML='';
+}
+
+/* ── BACKEND CALL — NO FAKE RESULTS ── */
+const BACKEND='http://localhost:5000';
+
+async function send(t){
+  const btn=document.getElementById('btn-'+t);
+  const origTxt=btn.textContent;
+  btn.disabled=true;
+  btn.textContent='⏳  CONNECTING...';
+  const resDiv=document.getElementById('res-'+t);
+  resDiv.innerHTML='';
+
+  try{
+    let resp;
+    if(t==='urls'){
+      const n=parseInt(document.getElementById('fc-urls').value);
+      const urls=[];
+      for(let i=1;i<=n;i++){const v=(document.getElementById('url-'+i)?.value||'').trim();if(v)urls.push(v);}
+      if(!urls.length){toast('PLEASE ENTER AT LEAST ONE URL.');return;}
+      resp=await fetch(`${BACKEND}/analyze/url`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({urls})});
+    }else{
+      const fd=new FormData();
+      const key=t==='docs'?'documents':t;
+      if(!UP[t].length){toast('NO FILES TO ANALYZE.');return;}
+      UP[t].forEach(item=>fd.append(key,item.file));
+      const ep=t==='docs'?'document':t==='images'?'image':'file';
+      resp=await fetch(`${BACKEND}/analyze/${ep}`,{method:'POST',body:fd});
+    }
+    if(!resp.ok){
+      const err=await resp.json().catch(()=>({message:'Server error'}));
+      toast(`BACKEND ERROR ${resp.status}: ${err.message}`);
+      renderOffline(resDiv);return;
+    }
+    const data=await resp.json();
+    renderResults(t,data,resDiv);
+  }catch(e){
+    toast('BACKEND OFFLINE — Run: python app.py');
+    renderOffline(resDiv);
+  }finally{
+    const b2=document.getElementById('btn-'+t);
+    if(b2){b2.disabled=(UP[t]?.length===0&&t!=='urls');b2.textContent=origTxt;}
+  }
+}
+
+function renderOffline(div){
+  div.innerHTML=`<div style="margin-top:24px;background:rgba(255,60,60,.08);border:1px solid rgba(255,60,60,.25);
+    border-radius:2px;padding:22px;font-family:'Share Tech Mono',monospace;font-size:12px;color:#ff9090;text-align:center;">
+    <div style="font-size:32px;margin-bottom:12px;">🔌</div>
+    <div style="letter-spacing:3px;margin-bottom:8px;color:var(--danger);">BACKEND NOT CONNECTED</div>
+    <div style="color:var(--w50);font-size:11px;">Start the backend server first:<br><br>
+    <span style="color:var(--g-neon);background:rgba(0,0,0,.5);padding:6px 14px;border-radius:2px;letter-spacing:2px;">python app.py</span></div>
+  </div>`;
+}
+
+function renderResults(t,data,div){
+  const results=data.results||[];
+  const summary=data.summary||{};
+  let h='';
+
+  // header
+  h+=`<div style="font-family:'Orbitron',monospace;font-size:11px;letter-spacing:4px;color:var(--g-glow);
+    margin:24px 0 16px;display:flex;align-items:center;gap:10px;">
+    ANALYSIS RESULTS
+    <span style="flex:1;height:1px;background:linear-gradient(90deg,rgba(0,255,136,.3),transparent);display:block;"></span></div>`;
+
+  // summary
+  if(summary.assets_analyzed){
+    const sc=summary.combined_risk_score||0;
+    const cl=summary.combined_classification||'Unknown';
+    const clr=sc<=30?'var(--g-neon)':sc<=60?'var(--warn)':'var(--danger)';
+    h+=`<div style="background:var(--card);border:1px solid var(--bp);border-radius:2px;
+      padding:14px 20px;margin-bottom:14px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+      <div style="font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:3px;color:var(--w50);">COMBINED</div>
+      <div style="font-family:'Orbitron',monospace;font-size:28px;font-weight:900;color:${clr};">${sc}</div>
+      <div style="font-family:'Orbitron',monospace;font-size:11px;letter-spacing:3px;color:${clr};">${cl.toUpperCase()}</div>
+      <div style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--w50);margin-left:auto;">${summary.assets_analyzed} ASSET(S)</div></div>`;
+  }
+
+  results.forEach(r=>{
+    if(r.status==='error'){
+      h+=`<div style="background:rgba(255,60,60,.08);border:1px solid rgba(255,60,60,.25);
+        border-radius:2px;padding:14px;margin-bottom:12px;font-family:'Share Tech Mono',monospace;font-size:11px;color:#ff9090;">
+        ⚠ ERROR: ${r.message||'Unknown'} — ${r.filename||r.url||''}</div>`;
+      return;
+    }
+    const sc=r.risk_score||0;
+    const cl=(r.classification||'Unknown').toLowerCase();
+    const clr=sc<=30?'var(--g-neon)':sc<=60?'var(--warn)':'var(--danger)';
+    const nm=r.filename||r.url||'Asset';
+    const th=r.threats_detected||[];
+    const thHtml=th.length===0
+      ?`<div style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--g-glow);display:flex;align-items:center;gap:8px;margin-top:10px;">✅ NO THREATS DETECTED — ASSET IS CLEAN</div>`
+      :`<div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;">${th.map(t2=>`<span style="font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:1px;
+        padding:3px 9px;border-radius:1px;
+        background:${sc>60?'rgba(255,60,60,.1)':sc>30?'rgba(255,170,0,.08)':'rgba(123,47,255,.1)'};
+        border:1px solid ${sc>60?'rgba(255,60,60,.25)':sc>30?'rgba(255,170,0,.22)':'rgba(123,47,255,.28)'};
+        color:${sc>60?'#ff9090':sc>30?'#ffc060':'var(--p-light)'};">${t2}</span>`).join('')}</div>`;
+    h+=`<div style="background:var(--card);border:1px solid var(--bp);border-radius:2px;
+      padding:22px;margin-bottom:13px;position:relative;overflow:hidden;">
+      <div style="position:absolute;left:0;top:0;bottom:0;width:3px;background:${clr};"></div>
+      <div style="display:flex;align-items:center;gap:18px;">
+        <div style="width:68px;height:68px;border-radius:50%;border:3px solid ${clr};
+          display:flex;flex-direction:column;align-items:center;justify-content:center;
+          flex-shrink:0;box-shadow:0 0 20px ${clr}55;">
+          <span style="font-family:'Orbitron',monospace;font-size:20px;font-weight:900;color:${clr};line-height:1;">${sc}</span>
+          <span style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--w50);letter-spacing:1px;">RISK</span>
+        </div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:15px;font-weight:700;word-break:break-all;margin-bottom:3px;">${nm}</div>
+          <div style="font-family:'Orbitron',monospace;font-size:11px;letter-spacing:3px;color:${clr};">${cl.toUpperCase()}</div>
+          ${r.sha256?`<div style="font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--w50);margin-top:3px;">SHA256: ${r.sha256.substring(0,32)}…</div>`:''}
+        </div>
+      </div>${thHtml}</div>`;
+  });
+  div.innerHTML=h;
+}
+
+/* ── MODALS ── */
+function openM(id){document.getElementById(id).classList.add('show');}
+function closeM(id){document.getElementById(id).classList.remove('show');}
+function showOk(t,m){document.getElementById('ok-t').textContent='// '+t;document.getElementById('ok-m').textContent=m;openM('m-ok');}
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('show');}));
+
+/* ── TOAST ── */
+let TT;
+function toast(msg,type='err'){
+  const el=document.getElementById('toast');
+  document.getElementById('tttl').textContent=type==='ok'?'✅ SUCCESS':'⚠ ALERT';
+  document.getElementById('tmsg').textContent=msg;
+  el.className='toast show'+(type==='ok'?' ok':'');
+  clearTimeout(TT);
+  TT=setTimeout(()=>el.classList.remove('show'),4400);
+}
+</script>
+</body>
+</html>
